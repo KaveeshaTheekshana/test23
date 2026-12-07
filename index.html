@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaveezCloud</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: #0b0f19;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    #copyBtn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: clamp(1.2rem, 3vw, 2rem) clamp(2.5rem, 6vw, 4.5rem);
+      border-radius: 18px;
+      cursor: pointer;
+      box-shadow: 0 12px 35px rgba(37, 99, 235, 0.35);
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    #copyBtn:hover,
+    #copyBtn:focus,
+    #copyBtn:focus-visible {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.45), 0 16px 40px rgba(37, 99, 235, 0.5);
+      transform: scale(1.04);
+    }
+
+    #copyBtn:active {
+      transform: scale(0.97);
+    }
+
+    #copyBtn.copied {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #86efac;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.4), 0 16px 40px rgba(22, 163, 74, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <button id="copyBtn" type="button" autofocus>KaveezCloud</button>
+
+  <script>
+    (function () {
+      var VLESS_CONFIG = "vless://2f1c475e-d9f3-4566-9d6c-3aba886ee05e@vpn.kaveesha.top:443?alpn=h2%2Chttp%2F1.1&encryption=none&fp=chrome&security=tls&sni=www.microsoft.com&type=tcp#KaveezCloud%20%E2%98%81%EF%B8%8F%20Dialog-jejsbflnka";
+      var btn = document.getElementById("copyBtn");
+      var resetTimer = null;
+
+      function showCopied() {
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        if (resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () {
+          btn.textContent = "KaveezCloud";
+          btn.classList.remove("copied");
+        }, 1500);
+      }
+
+      function fallbackCopy(text) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "0";
+        textarea.style.width = "1px";
+        textarea.style.height = "1px";
+        textarea.style.padding = "0";
+        textarea.style.border = "none";
+        textarea.style.outline = "none";
+        textarea.style.boxShadow = "none";
+        textarea.style.background = "transparent";
+        textarea.style.opacity = "0";
+        textarea.style.fontSize = "16px";
+        document.body.appendChild(textarea);
+
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, text.length);
+
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+
+        document.body.removeChild(textarea);
+        btn.focus();
+        return ok;
+      }
+
+      function copyConfig() {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(VLESS_CONFIG).then(
+              function () {
+                showCopied();
+              },
+              function () {
+                if (fallbackCopy(VLESS_CONFIG)) showCopied();
+              }
+            );
+            return;
+          }
+        } catch (e) {}
+
+        if (fallbackCopy(VLESS_CONFIG)) showCopied();
+      }
+
+      btn.addEventListener("click", copyConfig);
+
+      window.addEventListener("load", function () {
+        btn.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
