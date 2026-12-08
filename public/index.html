@@ -245,7 +245,7 @@
 
       <div id="syncPanel" class="sync-panel">
         <p class="sync-hint">
-          Optional GitHub Sync: Save once on your phone/PC so clicking Push updates <code>config.json</code> for all devices (including TV Box).
+          Optional GitHub Sync: Save once on your phone/PC so clicking Push updates <code>public/config.json</code> for all devices (including TV Box).
         </p>
         <input id="ghRepo" type="text" placeholder="GitHub Repo (e.g. username/my-vpn-site)" autocomplete="off" />
         <input id="ghBranch" type="text" placeholder="Branch (default: main)" autocomplete="off" />
@@ -441,7 +441,7 @@
           return Promise.resolve({ remote: false });
         }
 
-        var apiUrl = "https://api.github.com/repos/" + repo + "/contents/config.json";
+        var apiUrl = "https://api.github.com/repos/" + repo + "/contents/public/config.json";
         var headers = {
           "Accept": "application/vnd.github+json",
           "Authorization": "Bearer " + token,
