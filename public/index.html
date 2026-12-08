@@ -432,26 +432,29 @@
         return btoa(unescape(encodeURIComponent(str)));
       }
 
-      function pushToGitHub(newConfig, updatedAt) {
-        var repo = (ghRepoInput.value || safeGetStorage(STORAGE_KEYS.GH_REPO) || "").trim();
-        var branch = (ghBranchInput.value || safeGetStorage(STORAGE_KEYS.GH_BRANCH) || "main").trim() || "main";
-        var token = (ghTokenInput.value || safeGetStorage(STORAGE_KEYS.GH_TOKEN) || "").trim();
+      function normalizeRepo(raw) {
+        return String(raw || "")
+          .trim()
+          .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+          .replace(/\.git$/i, "")
+          .replace(/^\/+|\/+$/g, "");
+      }
 
-        if (!repo || !token) {
-          return Promise.resolve({ remote: false });
-        }
+      function sanitizeToken(raw) {
+        return String(raw || "").replace(/[\r\n\s]+/g, "");
+      }
 
+      function pushDirectToGitHub(repo, branch, token, newConfig, updatedAt) {
         var apiUrl = "https://api.github.com/repos/" + repo + "/contents/public/config.json";
-        var headers = {
+        var getHeaders = {
           "Accept": "application/vnd.github+json",
-          "Authorization": "Bearer " + token,
-          "Content-Type": "application/json"
+          "Authorization": "Bearer " + token
         };
 
         return fetch(apiUrl + "?ref=" + encodeURIComponent(branch) + "&_=" + Date.now(), {
           method: "GET",
           cache: "no-store",
-          headers: headers
+          headers: getHeaders
         })
           .then(function (res) {
             if (res.status === 404) return null;
@@ -475,7 +478,11 @@
             return fetch(apiUrl, {
               method: "PUT",
               cache: "no-store",
-              headers: headers,
+              headers: {
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + token,
+                "Content-Type": "application/json"
+              },
               body: JSON.stringify(body)
             });
           })
@@ -487,6 +494,49 @@
             }
             return { remote: true };
           });
+      }
+
+      function pushToGitHub(newConfig, updatedAt) {
+        var repo = normalizeRepo(ghRepoInput.value || safeGetStorage(STORAGE_KEYS.GH_REPO));
+        var branch = (ghBranchInput.value || safeGetStorage(STORAGE_KEYS.GH_BRANCH) || "main").trim() || "main";
+        var token = sanitizeToken(ghTokenInput.value || safeGetStorage(STORAGE_KEYS.GH_TOKEN));
+
+        if (!repo || !token) {
+          return Promise.resolve({ remote: false });
+        }
+
+        if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+          return Promise.reject(new Error("Invalid GitHub Repo (use username/repo)"));
+        }
+
+        if (window.location.protocol !== "file:") {
+          return fetch("/api/push", {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              repo: repo,
+              branch: branch,
+              token: token,
+              config: newConfig,
+              updatedAt: updatedAt
+            })
+          }).then(function (res) {
+            if (res.status === 404 || res.status === 405) {
+              return pushDirectToGitHub(repo, branch, token, newConfig, updatedAt);
+            }
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok || !data.ok) {
+                throw new Error((data && data.error) || ("Push failed (" + res.status + ")"));
+              }
+              return { remote: true };
+            });
+          });
+        }
+
+        return pushDirectToGitHub(repo, branch, token, newConfig, updatedAt);
       }
 
       function handlePush() {
@@ -599,9 +649,15 @@
       });
 
       saveSyncBtn.addEventListener("click", function () {
-        safeSetStorage(STORAGE_KEYS.GH_REPO, ghRepoInput.value.trim());
-        safeSetStorage(STORAGE_KEYS.GH_BRANCH, ghBranchInput.value.trim() || "main");
-        safeSetStorage(STORAGE_KEYS.GH_TOKEN, ghTokenInput.value.trim());
+        var cleanRepo = normalizeRepo(ghRepoInput.value);
+        var cleanBranch = ghBranchInput.value.trim() || "main";
+        var cleanToken = sanitizeToken(ghTokenInput.value);
+        ghRepoInput.value = cleanRepo;
+        ghBranchInput.value = cleanBranch;
+        ghTokenInput.value = cleanToken;
+        safeSetStorage(STORAGE_KEYS.GH_REPO, cleanRepo);
+        safeSetStorage(STORAGE_KEYS.GH_BRANCH, cleanBranch);
+        safeSetStorage(STORAGE_KEYS.GH_TOKEN, cleanToken);
         syncPanel.classList.remove("open");
         setStatus("Sync settings saved", "ok");
       });
